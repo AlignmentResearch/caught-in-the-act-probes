@@ -50,5 +50,6 @@ convention = "google"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["hub: requires live Hugging Face Hub access and published artifacts"]
 # torch warns at import when numpy is absent; this package does not use numpy.
 filterwarnings = ["ignore:Failed to initialize NumPy:UserWarning"]

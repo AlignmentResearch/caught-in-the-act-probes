@@ -131,6 +131,7 @@ def _published_probe(fixture_root: Path, name: str, arch: str):
     return load_probe_from_hub(manifest["sets"][name]["probes"][arch], revision=PARITY_WEIGHTS_REVISION)
 
 
+@pytest.mark.hub
 def test_manifest_and_references_cover_every_tested_probe(fixture_root: Path) -> None:
     """Every probe the fixture has reference scores for is one these tests load and check."""
     manifest = json.loads((fixture_root / "manifest.json").read_text())
@@ -155,12 +156,14 @@ def _assert_published_set(revision: str, models: tuple[str, ...]) -> None:
     assert present == expected, f"unexpected probes at {revision}: {sorted(present - expected)}"
 
 
+@pytest.mark.hub
 def test_every_published_probe_exists_at_the_pinned_revision() -> None:
     """All 36 probes are present at ``WEIGHTS_REVISION``, the revision users load by default."""
     assert len(PUBLISHED_MODELS) * len(ARCHS) == 36
     _assert_published_set(WEIGHTS_REVISION, PUBLISHED_MODELS)
 
 
+@pytest.mark.hub
 def test_published_metadata_at_the_pinned_revision() -> None:
     """Every probe at ``WEIGHTS_REVISION`` names its model's layers, its window and its aggregation."""
     from huggingface_hub import hf_hub_download
@@ -176,6 +179,7 @@ def test_published_metadata_at_the_pinned_revision() -> None:
                 assert metadata["layer_rule"]["used_layers"] == list(layers), (model, arch)
 
 
+@pytest.mark.hub
 def test_default_revision_probe_loads_and_scores() -> None:
     """A probe loads from the default revision, and its normaliser is the trained one."""
     probe = load_probe_from_hub("kimi-k3/linear")
@@ -190,6 +194,7 @@ def test_default_revision_probe_loads_and_scores() -> None:
     assert scores.shape == (2,) and bool(((scores > 0) & (scores < 1)).all())
 
 
+@pytest.mark.hub
 def test_every_parity_probe_exists_at_the_parity_revision() -> None:
     """All 28 probes are present at ``PARITY_WEIGHTS_REVISION``, the revision the parity references are for."""
     assert len(PARITY_PUBLISHED_MODELS) * len(ARCHS) == 28
@@ -206,6 +211,7 @@ def _max_diff(got: torch.Tensor, reference: list[float]) -> tuple[float, float]:
     return float((got - ref).abs().max()), float(ref.abs().max())
 
 
+@pytest.mark.hub
 @pytest.mark.parametrize(("name", "arch"), STACKED_CASES)
 def test_stacked_probes_match_reference_scores(fixture_root: Path, name: str, arch: str) -> None:
     acts, masks, reference = _load_set(fixture_root, name)
@@ -218,6 +224,7 @@ def test_stacked_probes_match_reference_scores(fixture_root: Path, name: str, ar
     assert diff <= STACKED_TOLERANCE[arch]
 
 
+@pytest.mark.hub
 @pytest.mark.parametrize(("name", "arch"), PER_LAYER_CASES)
 def test_per_layer_probes_match_reference_scores(fixture_root: Path, name: str, arch: str) -> None:
     acts, masks, reference = _load_set(fixture_root, name)
