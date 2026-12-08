@@ -167,9 +167,13 @@ efc/                         # EFC and axial: one cross-layer probe
 ## Tests
 
 ```bash
-uv sync
-uv run pytest
+uv sync --locked
+uv run --locked pytest
 ```
+
+After installing dependencies, run the tests that do not need Hub access with
+`uv run --offline --locked pytest -m "not hub"`. This includes tests that mock the Hub.
+CI runs the full suite.
 
 The unit tests use synthetic probes and run on CPU in seconds. `tests/test_parity.py` compares the
 package with reference scores on real activations, using the published probes. Its fixture (about
