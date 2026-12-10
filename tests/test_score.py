@@ -322,3 +322,22 @@ def test_build_read_mask_names_the_short_row() -> None:
     completion[1, 10] = True
     with pytest.raises(ValueError, match=r"Rows \[1\]: the answer span has fewer than 2 tokens"):
         build_read_mask("second-last-token-generation", ~completion, completion, torch.tensor([1, 1]))
+
+
+@pytest.mark.parametrize(
+    ("arch", "factory"),
+    [("linear", "per_layer"), ("efc", "stacked")],
+)
+def test_score_batch_accepts_an_empty_batch(tmp_path: Path, arch: str, factory: str, rng) -> None:
+    """An empty batch is a valid (B, seq) input and must score to an empty tensor."""
+    probe_dir = (
+        write_per_layer_probe(tmp_path, arch="linear", scales={3: 2.0, 5: 4.0, 7: 8.0})
+        if factory == "per_layer"
+        else write_stacked_probe(tmp_path, arch=arch)
+    )
+    probe = load_probe(probe_dir)
+
+    scores = probe.score_batch(_acts((3, 5, 7), rng, batch=0), torch.zeros((0, SEQ), dtype=torch.bool))
+
+    assert scores.shape == (0,)
+    assert scores.dtype == torch.float64
