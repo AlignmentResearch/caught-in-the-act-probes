@@ -175,6 +175,12 @@ def score_batch(probe: TrainedProbe, acts: Acts, read_mask: torch.Tensor) -> tor
             or only identical tokens; or if a read token's activation is exactly zero in the layer the
             padding mask is taken from (the probes treat all-zero rows as padding).
     """
+    if isinstance(read_mask, torch.Tensor) and read_mask.ndim == 2 and read_mask.shape[0] == 0:
+        # An empty batch has nothing to score, and the EFC/axial modules concatenate
+        # per-layer chunks, which torch.cat rejects for a zero-size batch. Validate
+        # the layers and input shapes first, then return an empty result.
+        _prepare(probe, acts, read_mask, probe.used_layers if probe.per_layer else probe.layers)
+        return torch.zeros(0, dtype=torch.float64)
     if probe.per_layer:
         logits = layer_logits(probe, acts, read_mask)
         return torch.stack([torch.sigmoid(logits[layer].double()) for layer in probe.used_layers]).mean(dim=0)
